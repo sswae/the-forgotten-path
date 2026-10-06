@@ -1242,11 +1242,15 @@ const firebaseConfig = {
       let imagePath = existing ? (existing.imagePath || "") : "";
 
       if (file) {
-        const webpBlob = await fileToWebP(file);
-        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
+        // gif는 애니메이션이 사라지므로 변환 없이 원본 그대로 업로드
+        const isGif = file.type === "image/gif" || /\.gif$/i.test(file.name);
+        const uploadBlob = isGif ? file : await fileToWebP(file);
+        const uploadExt = isGif ? "gif" : "webp";
+        const uploadType = isGif ? "image/gif" : "image/webp";
+        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${uploadExt}`;
         const newImagePath = `${STORAGE_FOLDER}/${fileName}`;
         const storageRef = ref(storage, newImagePath);
-        await uploadBytes(storageRef, webpBlob, { contentType: "image/webp" });
+        await uploadBytes(storageRef, uploadBlob, { contentType: uploadType });
         imageURL = await getDownloadURL(storageRef);
         // 수정 모드에서 새 이미지로 교체하는 경우, 기존 이미지는 삭제
         if (existing && existing.imagePath) {
